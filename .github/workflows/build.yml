@@ -1,4 +1,4 @@
-name: GL-MT3000 Beryl AX - PadavanOnly v1
+name: GL-MT3000 Beryl AX - PadavanOnly v1.1
 on:
   workflow_dispatch:
     inputs:
@@ -46,6 +46,8 @@ jobs:
             output/*.config
             output/source-lock.txt
             output/image-metadata.json
+            output/fancontrol-source.json
+            output/candidate.manifest
           if-no-files-found: warn
           retention-days: 14
       - name: Verified build output (not hardware tested)

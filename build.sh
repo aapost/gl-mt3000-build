@@ -69,6 +69,7 @@ chmod 0755 files/etc/uci-defaults/99-mt3000-local files/usr/sbin/mt3000-hw
 make defconfig 2>&1 | tee "$OUT/defconfig.log"
 cp .config "$OUT/resolved.config"
 python3 "$HERE/check.py" config .config "$HERE/packages.txt"
+python3 "$HERE/verify-fan-source.py" tmp/.packageinfo "$OUT/source-lock.txt" "$OUT/fancontrol-source.json"
 # Optional configure-only mode for quick diagnostics.
 if [[ ${CONFIG_ONLY:-0} == 1 ]]; then exit 0; fi
 df -h .
@@ -87,14 +88,15 @@ manifest=("$DEST"/*glinet_gl-mt3000.manifest)
 if [[ ${#manifest[@]} == 0 ]]; then manifest=("$DEST"/*glinet_gl-mt3000*.manifest); fi
 if [[ ${#manifest[@]} == 0 ]]; then manifest=("$DEST"/*.manifest); fi
 [[ ${#manifest[@]} == 1 ]] || { echo 'No unique manifest'; exit 1; }
-python3 "$HERE/check.py" manifest "${manifest[0]}" "$HERE/packages.txt"
+cp "${manifest[0]}" "$OUT/candidate.manifest"
+python3 "$HERE/check.py" manifest "${manifest[0]}" "$HERE/packages.txt" "$OUT/fancontrol-source.json"
 # Only expose firmware after package checks, and do not distribute bootloaders.
 # Validate actual image metadata and sysupgrade payload before publishing.
 staging_dir/host/bin/fwtool -i "$OUT/image-metadata.json" "${images[0]}"
 python3 "$HERE/check-image.py" "${images[0]}" "$OUT/image-metadata.json"
 mkdir -p "$OUT/firmware"
 cp "${images[0]}" "${manifest[0]}" "$OUT/firmware/"
-cp "$OUT/source-lock.txt" "$OUT/resolved.config" "$OUT/image-metadata.json" "$OUT/device-profile.log" "$OUT/firmware/"
+cp "$OUT/fancontrol-source.json" "$OUT/source-lock.txt" "$OUT/resolved.config" "$OUT/image-metadata.json" "$OUT/device-profile.log" "$OUT/firmware/"
 cp "$HERE/packages.txt" "$OUT/firmware/requested-packages.txt"
 for f in "$DEST"/*glinet_gl-mt3000-initramfs* "$DEST"/profiles.json "$DEST"/version.buildinfo "$DEST"/feeds.buildinfo; do [[ -f $f ]] && cp "$f" "$OUT/firmware/"; done
 (cd "$OUT/firmware"; sha256sum -- * > ../SHA256SUMS; mv ../SHA256SUMS .)
