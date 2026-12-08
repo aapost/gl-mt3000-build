@@ -1,4 +1,4 @@
-name: GL-MT3000 Beryl AX - PadavanOnly v1.1
+name: GL-MT3000 Beryl AX - PadavanOnly v1.3
 on:
   workflow_dispatch:
     inputs:
@@ -48,6 +48,7 @@ jobs:
             output/image-metadata.json
             output/fancontrol-source.json
             output/candidate.manifest
+            output/*packageinfo.txt
           if-no-files-found: warn
           retention-days: 14
       - name: Verified build output (not hardware tested)
@@ -58,3 +59,11 @@ jobs:
           path: output/firmware/
           if-no-files-found: error
           retention-days: 14
+      - name: Unverified candidate for diagnosis only
+        if: failure() && !inputs.configure_only
+        uses: actions/upload-artifact@v4
+        with:
+          name: GL-MT3000-UNVERIFIED-do-not-flash
+          path: output/candidate/
+          if-no-files-found: ignore
+          retention-days: 7
