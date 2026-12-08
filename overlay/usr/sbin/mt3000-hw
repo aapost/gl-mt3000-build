@@ -1,0 +1,18 @@
+#!/bin/sh
+# Read-only diagnostic utility; never writes PWM, GPIO, MTD or U-Boot.
+set -eu
+board=$(cat /tmp/sysinfo/board_name 2>/dev/null || true)
+case "$board" in glinet,gl-mt3000|glinet,mt3000-snand) ;; *) echo "Unsupported board: $board" >&2; exit 1;; esac
+for z in /sys/class/thermal/thermal_zone*; do
+ [ -r "$z/temp" ] || continue
+ printf '%s: ' "$(cat "$z/type")"; awk '{printf "%.1f C\n", $1/1000}' "$z/temp"
+done
+for h in /sys/class/hwmon/hwmon*; do
+ [ -r "$h/name" ] || continue
+ printf '%s (%s)\n' "$h" "$(cat "$h/name")"
+ for f in "$h"/pwm1 "$h"/fan1_input; do [ ! -r "$f" ] || printf '  %s: %s\n' "${f##*/}" "$(cat "$f")"; done
+done
+for c in /sys/class/thermal/cooling_device*; do
+ [ -r "$c/type" ] || continue
+ printf '%s: %s / %s\n' "$(cat "$c/type")" "$(cat "$c/cur_state")" "$(cat "$c/max_state")"
+done

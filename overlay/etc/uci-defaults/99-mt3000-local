@@ -1,0 +1,11 @@
+#!/bin/sh
+uci -q set luci.main.lang=ru && uci -q commit luci
+# Optional services must be configured by the user first.
+for service in clash watchcat fancontrol; do
+ [ ! -x /etc/init.d/$service ] || /etc/init.d/$service disable
+done
+# Disable firewall flow offload initially. Vendor HNAT/TurboACC has separate settings.
+uci -q set firewall.@defaults[0].flow_offloading=0
+uci -q set firewall.@defaults[0].flow_offloading_hw=0
+uci -q commit firewall
+exit 0
